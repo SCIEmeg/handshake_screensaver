@@ -1,0 +1,1510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>10-Day Project Sprint & Lock Screen Generator</title>
+  
+  <!-- Google Fonts: Montserrat -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Tailwind Custom Palette & Font Config -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Montserrat', 'sans-serif'],
+          },
+          colors: {
+            cream: '#EBEBD8',
+            sage: '#9BA685',
+            olive: '#637545',
+            forest: '#455230',
+          },
+          boxShadow: {
+            glass: '0 8px 32px 0 rgba(69, 82, 48, 0.14)',
+            'glass-sm': '0 4px 16px 0 rgba(69, 82, 48, 0.10)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Custom Glassmorphism & Smooth Transitions */
+    body {
+      font-family: 'Montserrat', sans-serif;
+      background: linear-gradient(155deg, #EBEBD8 0%, #DFDFC7 45%, #B4BE9F 82%, #637545 100%);
+      background-attachment: fixed;
+      color: #455230;
+      min-height: 100vh;
+    }
+
+    .glass-card {
+      background: rgba(235, 235, 216, 0.68);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1.5px solid rgba(255, 255, 255, 0.55);
+      box-shadow: 0 10px 34px rgba(69, 82, 48, 0.12);
+    }
+
+    .glass-widget-dark {
+      background: linear-gradient(160deg, rgba(235, 235, 216, 0.32) 0%, rgba(99, 117, 69, 0.38) 100%);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1.5px solid rgba(255, 255, 255, 0.45);
+      box-shadow: 0 14px 40px rgba(69, 82, 48, 0.22);
+    }
+
+    .glass-pill {
+      background: rgba(255, 255, 255, 0.45);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(69, 82, 48, 0.16);
+    }
+
+    /* Custom Checkbox */
+    .sprint-checkbox {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 7px;
+      border: 2px solid #637545;
+      background: rgba(255, 255, 255, 0.65);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .sprint-checkbox:checked {
+      background: #455230;
+      border-color: #455230;
+    }
+
+    .sprint-checkbox:checked::after {
+      content: '';
+      width: 6px;
+      height: 11px;
+      border: solid #EBEBD8;
+      border-width: 0 2.5px 2.5px 0;
+      transform: rotate(45deg);
+      margin-bottom: 2px;
+    }
+
+    /* Toggle Switch */
+    .toggle-track {
+      transition: background-color 0.25s ease;
+    }
+    .toggle-thumb {
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(235, 235, 216, 0.5);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #9BA685;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #637545;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-olive selection:text-cream">
+
+  <!-- Toast Notification Banner (No alert() used) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-40 px-4 pt-3 pb-2">
+    <div class="max-w-7xl mx-auto glass-card rounded-2xl px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand / Title -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-forest text-cream flex items-center justify-center shadow-sm">
+          <!-- Circuit / Sprint SVG Icon -->
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="4" width="16" height="16" rx="3" />
+            <rect x="9" y="9" width="6" height="6" rx="1" />
+            <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3" />
+          </svg>
+        </div>
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-widest text-olive block leading-none">Screen Saver Project</span>
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-forest leading-tight">10-DAY PROJECT SPRINT</h1>
+        </div>
+      </div>
+
+      <!-- Mode Switcher & Reset -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div class="glass-pill p-1 rounded-xl flex items-center gap-1" role="tablist">
+          <button id="btn-mode-dashboard" onclick="switchView('dashboard')" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all bg-forest text-cream shadow-sm">
+            Dashboard
+          </button>
+          <button id="btn-mode-screensaver" onclick="switchView('screensaver')" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all text-forest hover:bg-white/40 flex items-center gap-1.5">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <rect x="5" y="2" width="14" height="20" rx="3" />
+              <line x1="12" y1="18" x2="12.01" y2="18" />
+            </svg>
+            <span>Screensaver Mode</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== VIEW 1: DASHBOARD VIEW ==================== -->
+  <main id="view-dashboard" class="max-w-7xl mx-auto px-4 py-4 sm:py-6 space-y-6">
+
+    <!-- Hero Sprint Banner -->
+    <section class="glass-card rounded-3xl p-5 sm:p-7 relative overflow-hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        
+        <!-- Countdown & Current Focus -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-forest text-cream">
+              <span class="w-2 h-2 rounded-full bg-sage animate-pulse"></span>
+              Sprint Active • Dec 2 – Dec 11
+            </span>
+            <span id="days-mode-toggle" onclick="toggleCountdownMode()" title="Click to toggle between Sprint Day Count and Real-Time Clock" class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white/60 text-forest border border-forest/15 hover:bg-white/90 transition">
+              <span id="countdown-mode-label">Sprint Schedule (10 Days)</span>
+            </span>
+          </div>
+
+          <div>
+            <div class="flex items-baseline gap-3 flex-wrap">
+              <h2 id="hero-days-number" class="text-4xl sm:text-5xl font-extrabold tracking-tight text-forest">10 DAYS LEFT</h2>
+              <span class="text-lg sm:text-xl font-bold uppercase tracking-wide text-olive">UNTIL DEADLINE</span>
+            </div>
+            <p class="text-xs sm:text-sm font-medium text-forest/80 mt-1">
+              5 Builds • 2 Days Each • 4 Hours Daily Focus • Target Finish: <strong class="text-forest">Friday, Dec 11</strong>
+            </p>
+          </div>
+
+          <!-- Active Current Focus Pill -->
+          <div class="bg-white/65 border border-forest/15 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-widest text-olive block">Current Focus</span>
+              <p id="current-focus-text" class="text-base sm:text-lg font-extrabold text-forest mt-0.5">
+                1. CMOS Logic Gates (Dec 2–3)
+              </p>
+            </div>
+            <div class="flex items-center gap-3">
+              <div class="text-right">
+                <span id="overall-progress-pct" class="text-xl font-extrabold text-forest">0%</span>
+                <span class="text-[11px] font-semibold text-olive block">Completed</span>
+              </div>
+              <div class="w-12 h-12 rounded-2xl bg-olive/15 flex items-center justify-center text-forest font-extrabold text-sm" id="tasks-fraction">
+                0/10
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Daily 4-Hour Deep Work Session Timer -->
+        <div class="lg:col-span-5">
+          <div class="bg-forest text-cream rounded-3xl p-5 sm:p-6 shadow-glass relative overflow-hidden">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-widest text-sage block">Deep Work Block</span>
+                <h3 class="text-base font-bold text-cream">Daily 4-Hour Sprint Timer</h3>
+              </div>
+              <!-- Preset Selector -->
+              <div class="flex items-center gap-1 bg-white/10 p-1 rounded-xl">
+                <button onclick="setTimerPreset(240)" id="preset-240" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-sage text-forest transition">4h</button>
+                <button onclick="setTimerPreset(50)" id="preset-50" class="px-2.5 py-1 rounded-lg text-xs font-bold text-cream/80 hover:text-cream transition">50m</button>
+                <button onclick="setTimerPreset(25)" id="preset-25" class="px-2.5 py-1 rounded-lg text-xs font-bold text-cream/80 hover:text-cream transition">25m</button>
+              </div>
+            </div>
+
+            <!-- Timer Readout -->
+            <div class="my-4 text-center">
+              <div id="timer-display" class="text-4xl sm:text-5xl font-extrabold tracking-wider font-mono text-cream">
+                04:00:00
+              </div>
+              <p id="timer-status-text" class="text-xs font-medium text-sage mt-1">Ready for today's 4-hour build block</p>
+            </div>
+
+            <!-- Progress Bar inside Timer -->
+            <div class="w-full h-2 bg-white/15 rounded-full overflow-hidden mb-4">
+              <div id="timer-progress-bar" class="h-full bg-sage rounded-full transition-all duration-300" style="width: 100%"></div>
+            </div>
+
+            <!-- Timer Controls -->
+            <div class="grid grid-cols-3 gap-2.5">
+              <button id="btn-timer-start" onclick="startTimer()" class="col-span-2 py-3 px-4 rounded-xl bg-cream text-forest font-extrabold text-sm hover:bg-white active:scale-[0.98] transition flex items-center justify-center gap-2 shadow-sm">
+                <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                <span>Start Sprint</span>
+              </button>
+              <button id="btn-timer-pause" onclick="pauseTimer()" class="hidden col-span-2 py-3 px-4 rounded-xl bg-sage text-forest font-extrabold text-sm hover:opacity-95 active:scale-[0.98] transition flex items-center justify-center gap-2 shadow-sm">
+                <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+                <span>Pause</span>
+              </button>
+              <button onclick="resetTimer()" class="py-3 px-3 rounded-xl bg-white/15 text-cream font-bold text-sm hover:bg-white/25 active:scale-[0.98] transition">
+                Reset
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Overall Sprint Progress Bar -->
+      <div class="mt-5 pt-4 border-t border-forest/10">
+        <div class="flex justify-between text-xs font-bold text-forest/80 mb-1.5">
+          <span>Sprint Milestone Progress</span>
+          <span id="milestone-completed-label">0 of 5 Projects Complete</span>
+        </div>
+        <div class="w-full h-3 bg-white/60 rounded-full overflow-hidden p-0.5 border border-forest/10">
+          <div id="overall-progress-bar" class="h-full bg-gradient-to-r from-sage via-olive to-forest rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Two-Column Content Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Left Column (7 cols): 5-Project Sprint Checklist & Daily Reminders -->
+      <div class="lg:col-span-7 space-y-6">
+        
+        <!-- 5 Projects Section Header -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-xl font-extrabold text-forest tracking-tight">5-Project Sprint Roadmap</h2>
+            <p class="text-xs font-medium text-forest/75">Check off Day 1 & Day 2 milestones to auto-update your Lock Screen.</p>
+          </div>
+          <button onclick="resetAllProgress()" class="px-3 py-2 rounded-xl text-xs font-bold glass-pill text-forest hover:bg-white/80 transition">
+            Reset Checklist
+          </button>
+        </div>
+
+        <!-- Project Cards Container -->
+        <div id="projects-container" class="space-y-4">
+          <!-- Rendered dynamically by JS -->
+        </div>
+
+        <!-- Daily Accountability Reminders Card -->
+        <section class="glass-card rounded-3xl p-5 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-widest text-olive block">Accountability</span>
+              <h3 class="text-lg font-extrabold text-forest">Daily Sprint Reminders</h3>
+            </div>
+            <button onclick="testReminderNotification()" class="px-3.5 py-2 rounded-xl bg-olive text-cream text-xs font-bold hover:bg-forest transition flex items-center gap-1.5 shadow-sm">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+              </svg>
+              <span>Test Reminder Ping</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <!-- Reminder 1: 12:00 PM -->
+            <div class="bg-white/60 border border-forest/15 rounded-2xl p-4 flex items-center justify-between gap-3">
+              <div>
+                <span class="text-sm font-extrabold text-forest block">12:00 PM</span>
+                <span class="text-xs font-semibold text-olive">Midday Check-in</span>
+              </div>
+              <button id="toggle-rem-12" onclick="toggleReminder('rem12')" role="switch" aria-checked="true" class="toggle-track w-12 h-7 rounded-full bg-olive p-1 flex items-center cursor-pointer">
+                <span id="thumb-rem-12" class="toggle-thumb w-5 h-5 rounded-full bg-cream shadow-sm transform translate-x-5"></span>
+              </button>
+            </div>
+
+            <!-- Reminder 2: 4:00 PM -->
+            <div class="bg-white/60 border border-forest/15 rounded-2xl p-4 flex items-center justify-between gap-3">
+              <div>
+                <span class="text-sm font-extrabold text-forest block">4:00 PM</span>
+                <span class="text-xs font-semibold text-olive">Session Start (4h Block)</span>
+              </div>
+              <button id="toggle-rem-16" onclick="toggleReminder('rem16')" role="switch" aria-checked="true" class="toggle-track w-12 h-7 rounded-full bg-olive p-1 flex items-center cursor-pointer">
+                <span id="thumb-rem-16" class="toggle-thumb w-5 h-5 rounded-full bg-cream shadow-sm transform translate-x-5"></span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- Right Column (5 cols): Live Lock Screen Wallpaper Generator -->
+      <div class="lg:col-span-5 space-y-4 lg:sticky lg:top-24">
+        <section class="glass-card rounded-3xl p-5 sm:p-6">
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-widest text-olive block">9:16 Wallpaper Studio</span>
+              <h2 class="text-lg font-extrabold text-forest">Lock Screen Generator</h2>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-forest/10 text-forest text-[11px] font-bold">1080 × 1920</span>
+          </div>
+
+          <!-- Style Switcher Tabs -->
+          <div class="grid grid-cols-2 gap-2 p-1.5 rounded-2xl bg-white/55 border border-forest/15 mb-4">
+            <button id="style-btn-orbit" onclick="setWallpaperStyle('orbit')" class="py-2.5 px-3 rounded-xl text-xs font-extrabold transition bg-forest text-cream shadow-sm">
+              Connected Orbit Icons
+            </button>
+            <button id="style-btn-glass" onclick="setWallpaperStyle('glass')" class="py-2.5 px-3 rounded-xl text-xs font-extrabold transition text-forest hover:bg-white/50">
+              Frosted Glass Widget
+            </button>
+          </div>
+
+          <!-- Optional Custom Header Input for Screensaver -->
+          <div class="mb-4">
+            <label for="wallpaper-title-input" class="block text-[11px] font-bold uppercase tracking-wider text-olive mb-1">
+              Screensaver Header Title
+            </label>
+            <input id="wallpaper-title-input" type="text" value="SCREEN SAVER PROJECT SPRINT" oninput="renderLockScreenCanvas()" class="w-full px-3.5 py-2 rounded-xl bg-white/75 border border-forest/20 text-xs font-bold text-forest focus:outline-none focus:border-forest" />
+          </div>
+
+          <!-- Phone Frame Preview Container -->
+          <div class="flex justify-center my-3">
+            <div class="relative w-[260px] sm:w-[280px] aspect-[9/16] rounded-[38px] p-2.5 bg-forest shadow-2xl border-4 border-forest/90">
+              <!-- Dynamic Island / Notch -->
+              <div class="absolute top-4 left-1/2 -translate-x-1/2 w-20 h-4 bg-black/85 rounded-full z-20"></div>
+              
+              <!-- High-Res Canvas Scaled Visually -->
+              <canvas id="lockscreen-canvas" width="1080" height="1920" class="w-full h-full rounded-[28px] object-cover block bg-cream"></canvas>
+            </div>
+          </div>
+
+          <!-- Download & Fullscreen Actions -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-5">
+            <button onclick="downloadWallpaperPNG()" class="py-3.5 px-4 rounded-2xl bg-forest text-cream font-extrabold text-xs sm:text-sm hover:bg-olive active:scale-[0.98] transition flex items-center justify-center gap-2 shadow-glass-sm">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              <span>Download PNG</span>
+            </button>
+            <button onclick="switchView('screensaver')" class="py-3.5 px-4 rounded-2xl glass-pill text-forest font-extrabold text-xs sm:text-sm hover:bg-white/85 active:scale-[0.98] transition flex items-center justify-center gap-2">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                <polyline points="15 3 21 3 21 9"/>
+                <polyline points="9 21 3 21 3 15"/>
+                <line x1="21" y1="3" x2="14" y2="10"/>
+                <line x1="3" y1="21" x2="10" y2="14"/>
+              </svg>
+              <span>Live Screensaver</span>
+            </button>
+          </div>
+        </section>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- ==================== VIEW 2: FULL-SCREEN LOCK SCREEN / SCREENSAVER MODE ==================== -->
+  <section id="view-screensaver" class="hidden min-h-[calc(100vh-84px)] flex flex-col items-center justify-center px-4 py-6">
+    <div class="max-w-md w-full flex flex-col items-center">
+      
+      <!-- Top Controls in Screensaver Mode -->
+      <div class="flex flex-wrap items-center justify-center gap-2 mb-4">
+        <button onclick="setWallpaperStyle('orbit')" id="ss-style-orbit" class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-forest text-cream shadow-sm transition">
+          Orbit Icons Style
+        </button>
+        <button onclick="setWallpaperStyle('glass')" id="ss-style-glass" class="px-3.5 py-2 rounded-xl text-xs font-extrabold glass-pill text-forest hover:bg-white/80 transition">
+          Frosted Glass Widget
+        </button>
+        <button onclick="downloadWallpaperPNG()" class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-olive text-cream hover:bg-forest transition flex items-center gap-1.5 shadow-sm">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span>Save PNG</span>
+        </button>
+      </div>
+
+      <!-- Large Interactive Screensaver Display -->
+      <div class="relative w-full max-w-[360px] aspect-[9/16] rounded-[44px] p-3 bg-forest shadow-2xl border-[5px] border-forest">
+        <div class="absolute top-5 left-1/2 -translate-x-1/2 w-24 h-5 bg-black/85 rounded-full z-20"></div>
+        <canvas id="screensaver-full-canvas" width="1080" height="1920" class="w-full h-full rounded-[34px] object-cover block"></canvas>
+      </div>
+
+      <p class="text-xs font-semibold text-forest/75 mt-4 text-center">
+        Keep this open as a live desktop/mobile screensaver or tap <strong>Save PNG</strong> for your phone lock screen.
+      </p>
+    </div>
+  </section>
+
+  <!-- ==================== APPLICATION JAVASCRIPT ==================== -->
+  <script>
+    // -------------------------------------------------------------------------
+    // 1. INITIAL DATA & STATE MANAGEMENT
+    // -------------------------------------------------------------------------
+    const STORAGE_KEY = 'sprint_tracker_state_v1';
+
+    const DEFAULT_PROJECTS = [
+      {
+        id: 'p1',
+        number: 1,
+        title: 'CMOS Logic Gates',
+        shortTitle: 'CMOS Logic Gates',
+        dates: 'Dec 2–3',
+        startDate: 'Dec 2',
+        tMinus: 'T-9 Days',
+        iconType: 'cmos',
+        expanded: true,
+        tasks: [
+          { id: 'p1-d1', day: 'Day 1 (4h)', text: 'Gather NMOS/PMOS transistors, wire & verify NOT, NAND, and NOR gates on breadboard', done: false },
+          { id: 'p1-d2', day: 'Day 2 (4h)', text: 'Build combinational circuit (XOR / half-adder), test truth table & capture meter readings', done: false }
+        ]
+      },
+      {
+        id: 'p2',
+        number: 2,
+        title: 'ESP32 Smart Switch',
+        shortTitle: 'ESP32 Smart Switch',
+        dates: 'Dec 4–5',
+        startDate: 'Dec 4',
+        tMinus: 'T-7 Days',
+        iconType: 'esp32',
+        expanded: false,
+        tasks: [
+          { id: 'p2-d1', day: 'Day 1 (4h)', text: 'Set up relay/MOSFET driver circuit safely, flash ESP32 firmware & test local GPIO switching', done: false },
+          { id: 'p2-d2', day: 'Day 2 (4h)', text: 'Connect to Wi-Fi/MQTT or smart home hub, test remote switching & document wiring diagram', done: false }
+        ]
+      },
+      {
+        id: 'p3',
+        number: 3,
+        title: 'Projection Mapping',
+        shortTitle: 'Projection Mapping',
+        dates: 'Dec 6–7',
+        startDate: 'Dec 6',
+        tMinus: 'T-5 Days',
+        iconType: 'projector',
+        expanded: false,
+        tasks: [
+          { id: 'p3-d1', day: 'Day 1 (4h)', text: 'Set up projector & surface, pick software (TouchDesigner/MadMapper), calibrate mesh & masks', done: false },
+          { id: 'p3-d2', day: 'Day 2 (4h)', text: 'Design/map visual shaders or animations onto target object & record a clean demo video', done: false }
+        ]
+      },
+      {
+        id: 'p4',
+        number: 4,
+        title: 'Automated Workflows',
+        shortTitle: 'Automated Workflows',
+        dates: 'Dec 8–9',
+        startDate: 'Dec 8',
+        tMinus: 'T-3 Days',
+        iconType: 'automation',
+        expanded: false,
+        tasks: [
+          { id: 'p4-d1', day: 'Day 1 (4h)', text: 'Define trigger-action logic, set up automation tool/scripts, and connect core APIs/services', done: false },
+          { id: 'p4-d2', day: 'Day 2 (4h)', text: 'Add error handling, run end-to-end stress tests, and log/verify automated execution', done: false }
+        ]
+      },
+      {
+        id: 'p5',
+        number: 5,
+        title: 'Portfolio Upgrade',
+        shortTitle: 'Finalize Portfolio',
+        dates: 'Dec 10–11',
+        startDate: 'Dec 11',
+        tMinus: 'T-1 Day',
+        iconType: 'portfolio',
+        expanded: false,
+        tasks: [
+          { id: 'p5-d1', day: 'Day 1 (4h)', text: 'Gather photos, videos, schematics & writeups from Projects 1–4; structure case studies', done: false },
+          { id: 'p5-d2', day: 'Day 2 (4h)', text: 'Update layout/UI, deploy changes, and double-check all live links & mobile responsiveness', done: false }
+        ]
+      }
+    ];
+
+    let appState = {
+      projects: JSON.parse(JSON.stringify(DEFAULT_PROJECTS)),
+      wallpaperStyle: 'orbit', // 'orbit' | 'glass'
+      countdownMode: 'sprint', // 'sprint' (fixed 10-day sprint calculation) | 'realtime'
+      reminders: {
+        rem12: true,
+        rem16: true
+      }
+    };
+
+    // Load saved state from localStorage
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed.projects && Array.isArray(parsed.projects)) {
+            appState.projects = parsed.projects;
+          }
+          if (parsed.wallpaperStyle) appState.wallpaperStyle = parsed.wallpaperStyle;
+          if (parsed.countdownMode) appState.countdownMode = parsed.countdownMode;
+          if (parsed.reminders) appState.reminders = { ...appState.reminders, ...parsed.reminders };
+        }
+      } catch (err) {
+        console.warn('Could not load saved sprint state:', err);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (err) {
+        console.warn('Could not save sprint state:', err);
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. TOAST NOTIFICATION HELPER (NO alert() OR confirm())
+    // -------------------------------------------------------------------------
+    function showToast(message, subtext = '') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = 'pointer-events-auto glass-card border-l-4 border-l-forest rounded-2xl px-4 py-3 shadow-glass max-w-xs transform transition-all duration-300 translate-y-2 opacity-0';
+      toast.innerHTML = `
+        <p class="text-xs font-extrabold text-forest">${message}</p>
+        ${subtext ? `<p class="text-[11px] font-medium text-olive mt-0.5">${subtext}</p>` : ''}
+      `;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.remove(), 300);
+      }, 3400);
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. COUNTDOWN & CURRENT FOCUS COMPUTATION
+    // -------------------------------------------------------------------------
+    function getDaysLeft() {
+      if (appState.countdownMode === 'realtime') {
+        const now = new Date();
+        const deadline = new Date(now.getFullYear(), 11, 11, 23, 59, 59); // Dec 11
+        const diffMs = deadline - now;
+        const days = Math.max(0, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
+        return days;
+      }
+      // Sprint mode: 10 days minus 2 days per fully completed project
+      const completedProjects = appState.projects.filter(p => p.tasks.length > 0 && p.tasks.every(t => t.done)).length;
+      return Math.max(0, 10 - completedProjects * 2);
+    }
+
+    function getCurrentFocusProject() {
+      const nextUnfinished = appState.projects.find(p => p.tasks.some(t => !t.done));
+      return nextUnfinished || appState.projects[appState.projects.length - 1];
+    }
+
+    function toggleCountdownMode() {
+      appState.countdownMode = appState.countdownMode === 'sprint' ? 'realtime' : 'sprint';
+      saveState();
+      updateDashboardStats();
+      renderLockScreenCanvas();
+      showToast(
+        appState.countdownMode === 'sprint' ? 'Sprint Progress Countdown' : 'Calendar Date Countdown',
+        appState.countdownMode === 'sprint' ? 'Days adjust as you finish 2-day projects' : 'Counting down live to Dec 11'
+      );
+    }
+
+    function updateDashboardStats() {
+      const daysLeft = getDaysLeft();
+      const heroDaysEl = document.getElementById('hero-days-number');
+      const modeLabelEl = document.getElementById('countdown-mode-label');
+
+      if (daysLeft === 0) {
+        heroDaysEl.textContent = 'SPRINT COMPLETE';
+      } else if (daysLeft === 1) {
+        heroDaysEl.textContent = '1 DAY LEFT';
+      } else {
+        heroDaysEl.textContent = `${daysLeft} DAYS LEFT`;
+      }
+
+      modeLabelEl.textContent = appState.countdownMode === 'sprint'
+        ? 'Sprint Schedule (10 Days)'
+        : 'Calendar Target (Dec 11)';
+
+      // Current focus
+      const focusProj = getCurrentFocusProject();
+      const allDone = appState.projects.every(p => p.tasks.every(t => t.done));
+      const focusTextEl = document.getElementById('current-focus-text');
+
+      if (allDone) {
+        focusTextEl.textContent = 'All 5 Sprint Projects Completed!';
+      } else {
+        focusTextEl.textContent = `${focusProj.number}. ${focusProj.title} (${focusProj.dates})`;
+      }
+
+      // Task progress
+      let totalTasks = 0;
+      let doneTasks = 0;
+      let completedProjectsCount = 0;
+
+      appState.projects.forEach(p => {
+        totalTasks += p.tasks.length;
+        const pDone = p.tasks.filter(t => t.done).length;
+        doneTasks += pDone;
+        if (p.tasks.length > 0 && pDone === p.tasks.length) {
+          completedProjectsCount++;
+        }
+      });
+
+      const pct = totalTasks === 0 ? 0 : Math.round((doneTasks / totalTasks) * 100);
+      document.getElementById('overall-progress-pct').textContent = `${pct}%`;
+      document.getElementById('tasks-fraction').textContent = `${doneTasks}/${totalTasks}`;
+      document.getElementById('overall-progress-bar').style.width = `${pct}%`;
+      document.getElementById('milestone-completed-label').textContent = `${completedProjectsCount} of 5 Projects Complete`;
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. RENDER PROJECT CHECKLIST & INTERACTIONS
+    // -------------------------------------------------------------------------
+    function getProjectSvgIcon(type) {
+      switch (type) {
+        case 'cmos':
+          return `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 8h4M2 16h4M18 12h4"/>
+            <path d="M6 5h5a7 7 0 0 1 0 14H6V5z"/>
+            <circle cx="19" cy="12" r="1.5"/>
+          </svg>`;
+        case 'esp32':
+          return `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="6" width="12" height="12" rx="2"/>
+            <path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>
+            <path d="M9.5 12.5a3.5 3.5 0 0 1 5 0"/>
+          </svg>`;
+        case 'projector':
+          return `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="7" width="16" height="10" rx="2"/>
+            <circle cx="13" cy="12" r="2.5"/>
+            <path d="M18 10l4-2v8l-4-2"/>
+            <line x1="5" y1="11" x2="8" y2="11"/>
+          </svg>`;
+        case 'automation':
+          return `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09c-.658.003-1.25.396-1.51 1z"/>
+          </svg>`;
+        default:
+          return `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+            <polyline points="12 11 12 17"/>
+            <polyline points="9 14 12 11 15 14"/>
+          </svg>`;
+      }
+    }
+
+    function renderProjects() {
+      const container = document.getElementById('projects-container');
+      const focusProj = getCurrentFocusProject();
+
+      container.innerHTML = appState.projects.map(project => {
+        const isComplete = project.tasks.length > 0 && project.tasks.every(t => t.done);
+        const isCurrentFocus = !isComplete && focusProj.id === project.id;
+        const doneCount = project.tasks.filter(t => t.done).length;
+
+        return `
+          <article class="glass-card rounded-3xl transition-all duration-200 ${isCurrentFocus ? 'ring-2 ring-forest/70' : ''}">
+            <!-- Card Header -->
+            <div onclick="toggleProjectExpand('${project.id}')" class="p-4 sm:p-5 flex items-center justify-between gap-3 cursor-pointer select-none">
+              <div class="flex items-center gap-3.5 min-w-0">
+                <div class="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0 transition-colors ${
+                  isComplete ? 'bg-forest text-cream' : isCurrentFocus ? 'bg-olive text-cream' : 'bg-white/70 text-forest'
+                }">
+                  ${isComplete
+                    ? `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="20 6 9 17 4 12"/></svg>`
+                    : getProjectSvgIcon(project.iconType)
+                  }
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-olive">${project.dates} • ${project.tMinus}</span>
+                    ${isCurrentFocus ? `<span class="px-2 py-0.5 rounded-md bg-forest text-cream text-[10px] font-bold uppercase tracking-wider">Focus</span>` : ''}
+                    ${isComplete ? `<span class="px-2 py-0.5 rounded-md bg-sage/40 text-forest text-[10px] font-bold uppercase tracking-wider">Done</span>` : ''}
+                  </div>
+                  <h3 class="text-base sm:text-lg font-extrabold text-forest truncate ${isComplete ? 'line-through opacity-70' : ''}">
+                    ${project.number}. ${project.title}
+                  </h3>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2.5 flex-shrink-0">
+                <span class="text-xs font-extrabold px-2.5 py-1 rounded-xl bg-white/65 text-forest border border-forest/10">
+                  ${doneCount}/${project.tasks.length}
+                </span>
+                <svg class="w-5 h-5 text-forest transition-transform duration-200 ${project.expanded ? 'rotate-180' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <polyline points="6 9 12 15 18 9"/>
+                </svg>
+              </div>
+            </div>
+
+            <!-- Expandable Tasks Body -->
+            ${project.expanded ? `
+              <div class="px-4 sm:px-5 pb-5 pt-1 border-t border-forest/10 space-y-2.5">
+                ${project.tasks.map(task => `
+                  <label class="flex items-start gap-3 p-3 rounded-2xl bg-white/55 hover:bg-white/80 border border-forest/10 cursor-pointer transition">
+                    <input type="checkbox" class="sprint-checkbox mt-0.5" ${task.done ? 'checked' : ''} onchange="toggleTask('${project.id}', '${task.id}')" />
+                    <div class="flex-1 min-w-0">
+                      <span class="text-[11px] font-bold uppercase tracking-wider text-olive block">${task.day}</span>
+                      <span class="text-xs sm:text-sm font-semibold text-forest leading-snug block ${task.done ? 'line-through opacity-60' : ''}">
+                        ${task.text}
+                      </span>
+                    </div>
+                  </label>
+                `).join('')}
+
+                <!-- Add Custom Subtask Input -->
+                <form onsubmit="addCustomTask(event, '${project.id}')" class="flex items-center gap-2 pt-1">
+                  <input type="text" id="input-task-${project.id}" placeholder="Add a custom sub-milestone..." class="flex-1 px-3.5 py-2 rounded-xl bg-white/70 border border-forest/15 text-xs font-semibold text-forest placeholder:text-forest/45 focus:outline-none focus:border-forest" />
+                  <button type="submit" class="px-3.5 py-2 rounded-xl bg-olive text-cream text-xs font-bold hover:bg-forest transition">
+                    + Add
+                  </button>
+                </form>
+              </div>
+            ` : ''}
+          </article>
+        `;
+      }).join('');
+    }
+
+    function toggleProjectExpand(projectId) {
+      const proj = appState.projects.find(p => p.id === projectId);
+      if (proj) {
+        proj.expanded = !proj.expanded;
+        saveState();
+        renderProjects();
+      }
+    }
+
+    function toggleTask(projectId, taskId) {
+      const proj = appState.projects.find(p => p.id === projectId);
+      if (!proj) return;
+      const task = proj.tasks.find(t => t.id === taskId);
+      if (!task) return;
+
+      task.done = !task.done;
+
+      // Auto-expand next project if this one just finished
+      if (proj.tasks.every(t => t.done)) {
+        const nextProj = appState.projects.find(p => p.tasks.some(t => !t.done));
+        if (nextProj) nextProj.expanded = true;
+        showToast(`Project ${proj.number} Completed!`, `${proj.title} checked off on your Lock Screen.`);
+      }
+
+      saveState();
+      renderProjects();
+      updateDashboardStats();
+      renderLockScreenCanvas();
+    }
+
+    function addCustomTask(event, projectId) {
+      event.preventDefault();
+      const input = document.getElementById(`input-task-${projectId}`);
+      const text = input.value.trim();
+      if (!text) return;
+
+      const proj = appState.projects.find(p => p.id === projectId);
+      if (proj) {
+        proj.tasks.push({
+          id: `${projectId}-${Date.now()}`,
+          day: 'Bonus Milestone',
+          text,
+          done: false
+        });
+        input.value = '';
+        saveState();
+        renderProjects();
+        updateDashboardStats();
+        renderLockScreenCanvas();
+        showToast('Milestone Added', `Added to ${proj.title}`);
+      }
+    }
+
+    function resetAllProgress() {
+      appState.projects = JSON.parse(JSON.stringify(DEFAULT_PROJECTS));
+      saveState();
+      renderProjects();
+      updateDashboardStats();
+      renderLockScreenCanvas();
+      showToast('Sprint Reset', 'All 5 projects restored to Day 1.');
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. DAILY 4-HOUR FOCUS TIMER
+    // -------------------------------------------------------------------------
+    let timerTotalSeconds = 4 * 3600; // Default 4 hours
+    let timerRemainingSeconds = 4 * 3600;
+    let timerInterval = null;
+
+    function formatSeconds(sec) {
+      const hrs = Math.floor(sec / 3600);
+      const mins = Math.floor((sec % 3600) / 60);
+      const secs = sec % 60;
+      return [hrs, mins, secs].map(v => String(v).padStart(2, '0')).join(':');
+    }
+
+    function updateTimerUI() {
+      document.getElementById('timer-display').textContent = formatSeconds(timerRemainingSeconds);
+      const pct = timerTotalSeconds > 0 ? (timerRemainingSeconds / timerTotalSeconds) * 100 : 0;
+      document.getElementById('timer-progress-bar').style.width = `${pct}%`;
+    }
+
+    function setTimerPreset(minutes) {
+      pauseTimer();
+      timerTotalSeconds = minutes * 60;
+      timerRemainingSeconds = timerTotalSeconds;
+      updateTimerUI();
+
+      [240, 50, 25].forEach(m => {
+        const btn = document.getElementById(`preset-${m}`);
+        if (m === minutes) {
+          btn.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-sage text-forest transition';
+        } else {
+          btn.className = 'px-2.5 py-1 rounded-lg text-xs font-bold text-cream/80 hover:text-cream transition';
+        }
+      });
+
+      document.getElementById('timer-status-text').textContent =
+        minutes === 240 ? "Ready for today's 4-hour build block" : `Ready for ${minutes}-minute focus sprint`;
+    }
+
+    function startTimer() {
+      if (timerInterval) return;
+      document.getElementById('btn-timer-start').classList.add('hidden');
+      document.getElementById('btn-timer-pause').classList.remove('hidden');
+
+      const focusProj = getCurrentFocusProject();
+      document.getElementById('timer-status-text').textContent = `Focusing on: ${focusProj.title}`;
+
+      timerInterval = setInterval(() => {
+        if (timerRemainingSeconds > 0) {
+          timerRemainingSeconds--;
+          updateTimerUI();
+        } else {
+          pauseTimer();
+          document.getElementById('timer-status-text').textContent = 'Focus session complete! Great work.';
+          showToast('Sprint Block Finished!', `You completed your session on ${focusProj.title}.`);
+        }
+      }, 1000);
+    }
+
+    function pauseTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      document.getElementById('btn-timer-start').classList.remove('hidden');
+      document.getElementById('btn-timer-pause').classList.add('hidden');
+      document.getElementById('timer-status-text').textContent = 'Session paused';
+    }
+
+    function resetTimer() {
+      pauseTimer();
+      timerRemainingSeconds = timerTotalSeconds;
+      updateTimerUI();
+      document.getElementById('timer-status-text').textContent = 'Timer reset & ready';
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. DAILY REMINDERS TOGGLES & NOTIFICATION PREVIEW
+    // -------------------------------------------------------------------------
+    function updateReminderUI() {
+      const r12 = appState.reminders.rem12;
+      const r16 = appState.reminders.rem16;
+
+      const t12 = document.getElementById('toggle-rem-12');
+      const th12 = document.getElementById('thumb-rem-12');
+      t12.className = `toggle-track w-12 h-7 rounded-full p-1 flex items-center cursor-pointer ${r12 ? 'bg-olive' : 'bg-forest/25'}`;
+      th12.className = `toggle-thumb w-5 h-5 rounded-full bg-cream shadow-sm transform ${r12 ? 'translate-x-5' : 'translate-x-0'}`;
+
+      const t16 = document.getElementById('toggle-rem-16');
+      const th16 = document.getElementById('thumb-rem-16');
+      t16.className = `toggle-track w-12 h-7 rounded-full p-1 flex items-center cursor-pointer ${r16 ? 'bg-olive' : 'bg-forest/25'}`;
+      th16.className = `toggle-thumb w-5 h-5 rounded-full bg-cream shadow-sm transform ${r16 ? 'translate-x-5' : 'translate-x-0'}`;
+    }
+
+    function toggleReminder(key) {
+      appState.reminders[key] = !appState.reminders[key];
+      saveState();
+      updateReminderUI();
+      const label = key === 'rem12' ? '12:00 PM Midday Check-in' : '4:00 PM Session Start';
+      showToast(`${label} ${appState.reminders[key] ? 'Enabled' : 'Disabled'}`);
+    }
+
+    function testReminderNotification() {
+      const focusProj = getCurrentFocusProject();
+      const msg = `4:00 PM Sprint Reminder: ${focusProj.title}`;
+      const sub = `Time for your 4-hour build block (${getDaysLeft()} days left until Dec 11).`;
+      showToast(msg, sub);
+
+      if ('Notification' in window) {
+        if (Notification.permission === 'granted') {
+          new Notification(msg, { body: sub });
+        } else if (Notification.permission !== 'denied') {
+          Notification.requestPermission().then(perm => {
+            if (perm === 'granted') {
+              new Notification(msg, { body: sub });
+            }
+          });
+        }
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 7. VIEW SWITCHER (DASHBOARD VS FULL-SCREEN SCREENSAVER)
+    // -------------------------------------------------------------------------
+    function switchView(viewName) {
+      const dashEl = document.getElementById('view-dashboard');
+      const ssEl = document.getElementById('view-screensaver');
+      const btnDash = document.getElementById('btn-mode-dashboard');
+      const btnSS = document.getElementById('btn-mode-screensaver');
+
+      if (viewName === 'screensaver') {
+        dashEl.classList.add('hidden');
+        ssEl.classList.remove('hidden');
+        btnSS.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all bg-forest text-cream shadow-sm flex items-center gap-1.5';
+        btnDash.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all text-forest hover:bg-white/40';
+        renderLockScreenCanvas();
+      } else {
+        ssEl.classList.add('hidden');
+        dashEl.classList.remove('hidden');
+        btnDash.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all bg-forest text-cream shadow-sm';
+        btnSS.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all text-forest hover:bg-white/40 flex items-center gap-1.5';
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 8. HTML5 CANVAS LOCK SCREEN / SCREENSAVER GENERATOR (1080 x 1920)
+    // -------------------------------------------------------------------------
+    function setWallpaperStyle(style) {
+      appState.wallpaperStyle = style;
+      saveState();
+
+      // Update Dashboard style buttons
+      const btnOrbit = document.getElementById('style-btn-orbit');
+      const btnGlass = document.getElementById('style-btn-glass');
+      if (style === 'orbit') {
+        btnOrbit.className = 'py-2.5 px-3 rounded-xl text-xs font-extrabold transition bg-forest text-cream shadow-sm';
+        btnGlass.className = 'py-2.5 px-3 rounded-xl text-xs font-extrabold transition text-forest hover:bg-white/50';
+      } else {
+        btnGlass.className = 'py-2.5 px-3 rounded-xl text-xs font-extrabold transition bg-forest text-cream shadow-sm';
+        btnOrbit.className = 'py-2.5 px-3 rounded-xl text-xs font-extrabold transition text-forest hover:bg-white/50';
+      }
+
+      // Update Screensaver mode buttons
+      const ssOrbit = document.getElementById('ss-style-orbit');
+      const ssGlass = document.getElementById('ss-style-glass');
+      if (ssOrbit && ssGlass) {
+        ssOrbit.className = style === 'orbit'
+          ? 'px-3.5 py-2 rounded-xl text-xs font-extrabold bg-forest text-cream shadow-sm transition'
+          : 'px-3.5 py-2 rounded-xl text-xs font-extrabold glass-pill text-forest hover:bg-white/80 transition';
+        ssGlass.className = style === 'glass'
+          ? 'px-3.5 py-2 rounded-xl text-xs font-extrabold bg-forest text-cream shadow-sm transition'
+          : 'px-3.5 py-2 rounded-xl text-xs font-extrabold glass-pill text-forest hover:bg-white/80 transition';
+      }
+
+      renderLockScreenCanvas();
+    }
+
+    function drawRoundedRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    // Draw custom vector icons on canvas for Orbit style
+    function drawCanvasOrbitIcon(ctx, type, cx, cy, isDone, isFocus) {
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      // Soft glow behind active focus icon
+      if (isFocus) {
+        const glow = ctx.createRadialGradient(0, 0, 20, 0, 0, 125);
+        glow.addColorStop(0, 'rgba(99, 117, 69, 0.35)');
+        glow.addColorStop(1, 'rgba(99, 117, 69, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, 0, 125, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (type === 'esp32') {
+        // Rounded square sage badge with ESP32 chip
+        drawRoundedRect(ctx, -78, -78, 156, 156, 34);
+        ctx.fillStyle = isDone ? '#455230' : '#9BA685';
+        ctx.fill();
+
+        // Pins
+        ctx.strokeStyle = '#455230';
+        ctx.lineWidth = 7;
+        ctx.lineCap = 'round';
+        for (let offset = -36; offset <= 36; offset += 18) {
+          // Top & Bottom pins
+          ctx.beginPath(); ctx.moveTo(offset, -62); ctx.lineTo(offset, -46); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(offset, 46); ctx.lineTo(offset, 62); ctx.stroke();
+          // Left & Right pins
+          ctx.beginPath(); ctx.moveTo(-62, offset); ctx.lineTo(-46, offset); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(46, offset); ctx.lineTo(62, offset); ctx.stroke();
+        }
+
+        // Inner dark chip
+        drawRoundedRect(ctx, -44, -44, 88, 88, 12);
+        ctx.fillStyle = '#455230';
+        ctx.fill();
+
+        ctx.fillStyle = '#EBEBD8';
+        ctx.font = '700 22px Montserrat, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('ESP32', 0, 2);
+
+        // Wifi arcs above
+        ctx.strokeStyle = '#455230';
+        ctx.lineWidth = 7;
+        ctx.beginPath(); ctx.arc(0, -82, 26, Math.PI * 1.22, Math.PI * 1.78); ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, -82, 44, Math.PI * 1.24, Math.PI * 1.76); ctx.stroke();
+      }
+
+      else if (type === 'cmos') {
+        // Logic Gate symbol (NAND / OR style)
+        drawRoundedRect(ctx, -78, -72, 146, 144, 34);
+        ctx.fillStyle = '#455230';
+        ctx.fill();
+
+        // Inner gate shape
+        ctx.fillStyle = '#9BA685';
+        ctx.beginPath();
+        ctx.moveTo(-36, -38);
+        ctx.quadraticCurveTo(-18, 0, -36, 38);
+        ctx.quadraticCurveTo(18, 36, 36, 0);
+        ctx.quadraticCurveTo(18, -36, -36, -38);
+        ctx.closePath();
+        ctx.fill();
+
+        // Input & output leads
+        ctx.strokeStyle = '#9BA685';
+        ctx.lineWidth = 7;
+        ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(-68, -20); ctx.lineTo(-32, -20); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-68, 20); ctx.lineTo(-32, 20); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(46, 0); ctx.lineTo(74, 0); ctx.stroke();
+
+        // Inversion bubble
+        ctx.fillStyle = '#455230';
+        ctx.beginPath(); ctx.arc(42, 0, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#9BA685';
+        ctx.lineWidth = 5;
+        ctx.stroke();
+      }
+
+      else if (type === 'projector') {
+        // Wireframe projection rays behind
+        ctx.strokeStyle = '#9BA685';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(28, -10); ctx.lineTo(65, -75); ctx.lineTo(105, -35); ctx.lineTo(45, 5);
+        ctx.moveTo(28, 10); ctx.lineTo(95, 45); ctx.lineTo(50, 75); ctx.closePath();
+        ctx.stroke();
+
+        // Projector body
+        drawRoundedRect(ctx, -85, -42, 170, 84, 20);
+        ctx.fillStyle = '#455230';
+        ctx.fill();
+
+        // Feet
+        drawRoundedRect(ctx, -64, 40, 22, 12, 5);
+        ctx.fill();
+        drawRoundedRect(ctx, 42, 40, 22, 12, 5);
+        ctx.fill();
+
+        // Lens housing
+        ctx.fillStyle = '#9BA685';
+        ctx.beginPath(); ctx.arc(32, 0, 32, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#455230';
+        ctx.beginPath(); ctx.arc(32, 0, 18, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#EBEBD8';
+        ctx.beginPath(); ctx.arc(38, -6, 6, 0, Math.PI * 2); ctx.fill();
+
+        // Vents
+        ctx.strokeStyle = '#9BA685';
+        ctx.lineWidth = 6;
+        ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(-62, -14); ctx.lineTo(-22, -14); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-62, 14); ctx.lineTo(-22, 14); ctx.stroke();
+      }
+
+      else if (type === 'automation') {
+        // Tilted diamond backdrop
+        ctx.save();
+        ctx.rotate(Math.PI / 4);
+        drawRoundedRect(ctx, -56, -56, 112, 112, 22);
+        ctx.fillStyle = '#9BA685';
+        ctx.fill();
+        ctx.restore();
+
+        // Gear circle
+        ctx.fillStyle = '#455230';
+        ctx.beginPath(); ctx.arc(-4, 4, 34, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#EBEBD8';
+        ctx.beginPath(); ctx.arc(-4, 4, 16, 0, Math.PI * 2); ctx.fill();
+
+        // Diagonal growth/workflow arrow
+        ctx.strokeStyle = '#455230';
+        ctx.lineWidth = 11;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-48, 48);
+        ctx.lineTo(48, -48);
+        ctx.moveTo(16, -48);
+        ctx.lineTo(48, -48);
+        ctx.lineTo(48, -16);
+        ctx.stroke();
+      }
+
+      else if (type === 'portfolio') {
+        // Folder shape with upload arrow
+        ctx.fillStyle = '#455230';
+        ctx.beginPath();
+        ctx.moveTo(-76, -54);
+        ctx.lineTo(-18, -54);
+        ctx.lineTo(-2, -34);
+        ctx.lineTo(76, -34);
+        ctx.quadraticCurveTo(86, -34, 86, -22);
+        ctx.lineTo(86, 52);
+        ctx.quadraticCurveTo(86, 64, 74, 64);
+        ctx.lineTo(-74, 64);
+        ctx.quadraticCurveTo(-86, 64, -86, 52);
+        ctx.lineTo(-86, -42);
+        ctx.quadraticCurveTo(-86, -54, -76, -54);
+        ctx.closePath();
+        ctx.fill();
+
+        // Inner sage folder body
+        drawRoundedRect(ctx, -76, -24, 152, 78, 12);
+        ctx.fillStyle = '#9BA685';
+        ctx.fill();
+
+        // Upward arrow
+        ctx.strokeStyle = '#455230';
+        ctx.lineWidth = 11;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(0, 38);
+        ctx.lineTo(0, -6);
+        ctx.moveTo(-20, 12);
+        ctx.lineTo(0, -8);
+        ctx.lineTo(20, 12);
+        ctx.stroke();
+      }
+
+      // Completion checkmark badge on top-right of icon if done
+      if (isDone) {
+        ctx.fillStyle = '#637545';
+        ctx.beginPath();
+        ctx.arc(64, -64, 24, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#EBEBD8';
+        ctx.lineWidth = 5;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(53, -64);
+        ctx.lineTo(61, -56);
+        ctx.lineTo(76, -72);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    function drawLockScreenToCanvas(canvas) {
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width;  // 1080
+      const H = canvas.height; // 1920
+
+      const daysLeft = getDaysLeft();
+      const focusProj = getCurrentFocusProject();
+      const allDone = appState.projects.every(p => p.tasks.every(t => t.done));
+      const customHeader = (document.getElementById('wallpaper-title-input')?.value || 'SCREEN SAVER PROJECT SPRINT').toUpperCase();
+
+      ctx.clearRect(0, 0, W, H);
+
+      if (appState.wallpaperStyle === 'orbit') {
+        // =====================================================================
+        // STYLE A: CONNECTED ORBIT ICONS (CREAM #EBEBD8 BACKGROUND)
+        // =====================================================================
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+        bgGrad.addColorStop(0, '#EFEFDE');
+        bgGrad.addColorStop(0.5, '#EBEBD8');
+        bgGrad.addColorStop(1, '#E2E2CC');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        // Header Text (Clean, no date/time clutter)
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#455230';
+
+        // Split custom header cleanly onto 2 lines if long
+        const words = customHeader.split(' ');
+        if (words.length >= 3) {
+          const mid = Math.ceil(words.length / 2);
+          const line1 = words.slice(0, mid).join(' ');
+          const line2 = words.slice(mid).join(' ');
+          ctx.font = '800 78px Montserrat, sans-serif';
+          ctx.fillText(line1, W / 2, 225);
+          ctx.font = '500 66px Montserrat, sans-serif';
+          ctx.fillText(line2, W / 2, 310);
+        } else {
+          ctx.font = '800 76px Montserrat, sans-serif';
+          ctx.fillText(customHeader, W / 2, 265);
+        }
+
+        // Countdown Headline
+        ctx.fillStyle = '#53623B';
+        ctx.font = '800 92px Montserrat, sans-serif';
+        const daysHeadline = daysLeft === 0 ? 'SPRINT COMPLETE' : (daysLeft === 1 ? '1 DAY LEFT' : `${daysLeft} DAYS LEFT`);
+        ctx.fillText(daysHeadline, W / 2, 445);
+
+        ctx.fillStyle = '#455230';
+        ctx.font = '600 50px Montserrat, sans-serif';
+        ctx.fillText('UNTIL DEADLINE', W / 2, 520);
+
+        // Orbit Ring Center & Positions
+        const cx = W / 2;
+        const cy = 955;
+        const rx = 285;
+        const ry = 255;
+
+        // Subtle Connecting Orbit Ellipses
+        ctx.strokeStyle = 'rgba(155, 166, 133, 0.55)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(155, 166, 133, 0.32)';
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx - 35, ry + 25, 0.35, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // 5 Icon Coordinates around the ring
+        const positions = [
+          { type: 'esp32',      x: cx,       y: cy - 245, projIdx: 1 }, // Top: ESP32
+          { type: 'cmos',       x: cx - 280, y: cy - 55,  projIdx: 0 }, // Left: CMOS
+          { type: 'projector',  x: cx + 285, y: cy - 55,  projIdx: 2 }, // Right: Projector
+          { type: 'automation', x: cx - 175, y: cy + 215, projIdx: 3 }, // Bottom Left: Automation
+          { type: 'portfolio',  x: cx + 175, y: cy + 215, projIdx: 4 }  // Bottom Right: Portfolio
+        ];
+
+        positions.forEach(pos => {
+          const p = appState.projects[pos.projIdx];
+          const isDone = p.tasks.every(t => t.done);
+          const isFocus = !allDone && focusProj.id === p.id;
+          drawCanvasOrbitIcon(ctx, pos.type, pos.x, pos.y, isDone, isFocus);
+        });
+
+        // Current Focus Footer Block
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#455230';
+        ctx.font = '600 40px Montserrat, sans-serif';
+        ctx.fillText('CURRENT FOCUS:', W / 2, 1415);
+
+        ctx.font = '700 44px Montserrat, sans-serif';
+        const focusLine = allDone
+          ? 'All 5 Projects Completed!'
+          : `${focusProj.number}. ${focusProj.title} (${focusProj.dates})`;
+        ctx.fillText(focusLine, W / 2, 1480);
+
+        // Subtle Progress Dots at Bottom
+        const dotStartX = W / 2 - 100;
+        appState.projects.forEach((p, idx) => {
+          const done = p.tasks.every(t => t.done);
+          ctx.fillStyle = done ? '#455230' : '#9BA685';
+          ctx.beginPath();
+          ctx.arc(dotStartX + idx * 50, 1580, done ? 11 : 8, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+      } else {
+        // =====================================================================
+        // STYLE B: FROSTED GLASS WIDGET (GRADIENT CREAM -> SAGE -> OLIVE)
+        // =====================================================================
+        const grad = ctx.createLinearGradient(0, 0, 0, H);
+        grad.addColorStop(0, '#EBEBD8');
+        grad.addColorStop(0.45, '#C7CEB4');
+        grad.addColorStop(0.75, '#7E8E61');
+        grad.addColorStop(1, '#58683C');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+
+        // Clean top space reserved for phone lock screen clock (y: 0 -> 340)
+
+        // Frosted Glass Card Container
+        const cardX = 76;
+        const cardY = 360;
+        const cardW = W - 152;
+        const cardH = 1130;
+
+        // Card Shadow
+        ctx.save();
+        ctx.shadowColor = 'rgba(69, 82, 48, 0.25)';
+        ctx.shadowBlur = 50;
+        ctx.shadowOffsetY = 24;
+
+        // Card Fill Gradient
+        const cardGrad = ctx.createLinearGradient(cardX, cardY, cardX, cardY + cardH);
+        cardGrad.addColorStop(0, 'rgba(235, 235, 216, 0.72)');
+        cardGrad.addColorStop(1, 'rgba(155, 166, 133, 0.45)');
+
+        drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 68);
+        ctx.fillStyle = cardGrad;
+        ctx.fill();
+        ctx.restore();
+
+        // Frosted Border Highlight
+        drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 68);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+
+        // Card Title
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#455230';
+        ctx.font = '800 54px Montserrat, sans-serif';
+        ctx.fillText('PROJECT SPRINT:', W / 2, cardY + 125);
+        ctx.fillText('5 BUILD T-MINUS', W / 2, cardY + 195);
+
+        // Deadline Subtitle
+        ctx.fillStyle = '#455230';
+        ctx.font = '600 42px Montserrat, sans-serif';
+        const subBadge = daysLeft === 0 ? 'DEADLINE: DEC 11 • COMPLETE' : `DEADLINE: DEC 11 • ${daysLeft}D LEFT`;
+        ctx.fillText(subBadge, W / 2, cardY + 305);
+
+        // 5 Milestone Rows with Live Checkboxes
+        const listStartX = cardX + 74;
+        let rowY = cardY + 435;
+        const rowGap = 135;
+
+        appState.projects.forEach(proj => {
+          const isDone = proj.tasks.every(t => t.done);
+
+          // Glass Checkbox
+          const boxSize = 62;
+          const boxY = rowY - 46;
+          drawRoundedRect(ctx, listStartX, boxY, boxSize, boxSize, 16);
+          ctx.fillStyle = isDone ? '#455230' : 'rgba(255, 255, 255, 0.55)';
+          ctx.fill();
+          ctx.strokeStyle = isDone ? '#455230' : 'rgba(255, 255, 255, 0.85)';
+          ctx.lineWidth = 3.5;
+          ctx.stroke();
+
+          if (isDone) {
+            ctx.strokeStyle = '#EBEBD8';
+            ctx.lineWidth = 6;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(listStartX + 16, boxY + 32);
+            ctx.lineTo(listStartX + 27, boxY + 44);
+            ctx.lineTo(listStartX + 47, boxY + 20);
+            ctx.stroke();
+          }
+
+          // Milestone Text
+          ctx.textAlign = 'left';
+          ctx.fillStyle = isDone ? 'rgba(26, 32, 18, 0.55)' : '#1C2214';
+          ctx.font = '600 39px Montserrat, sans-serif';
+          const label = `${proj.startDate}: ${proj.shortTitle}`;
+          ctx.fillText(label, listStartX + 92, rowY);
+
+          // Strikethrough line if done
+          if (isDone) {
+            const textWidth = ctx.measureText(label).width;
+            ctx.strokeStyle = 'rgba(26, 32, 18, 0.55)';
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.moveTo(listStartX + 92, rowY - 12);
+            ctx.lineTo(listStartX + 92 + textWidth, rowY - 12);
+            ctx.stroke();
+          }
+
+          rowY += rowGap;
+        });
+
+        // Subtle Footer Caption
+        ctx.textAlign = 'center';
+        ctx.fillStyle = 'rgba(235, 235, 216, 0.78)';
+        ctx.font = '600 28px Montserrat, sans-serif';
+        ctx.fillText('SCREEN SAVER PROJECT • STAY FOCUSED', W / 2, H - 90);
+      }
+    }
+
+    function renderLockScreenCanvas() {
+      const previewCanvas = document.getElementById('lockscreen-canvas');
+      const fullCanvas = document.getElementById('screensaver-full-canvas');
+      drawLockScreenToCanvas(previewCanvas);
+      drawLockScreenToCanvas(fullCanvas);
+    }
+
+    function downloadWallpaperPNG() {
+      const canvas = document.getElementById('lockscreen-canvas');
+      drawLockScreenToCanvas(canvas);
+      try {
+        const link = document.createElement('a');
+        const styleSlug = appState.wallpaperStyle === 'orbit' ? 'orbit-icons' : 'frosted-glass';
+        link.download = `sprint-lockscreen-${styleSlug}.png`;
+        link.href = canvas.toDataURL('image/png');
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        showToast('Lock Screen PNG Downloaded!', 'Set it as your phone lock screen or screensaver.');
+      } catch (err) {
+        console.error('Export failed:', err);
+        showToast('Export Error', 'Unable to download image in this browser context.');
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 9. INITIALIZE APP ON LOAD
+    // -------------------------------------------------------------------------
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      renderProjects();
+      updateDashboardStats();
+      updateTimerUI();
+      updateReminderUI();
+      setWallpaperStyle(appState.wallpaperStyle);
+
+      // Re-render canvas once Montserrat font is guaranteed loaded
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => {
+          renderLockScreenCanvas();
+        });
+      } else {
+        renderLockScreenCanvas();
+      }
+    });
+  </script>
+</body>
+</html>
